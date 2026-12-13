@@ -38,7 +38,6 @@ export function Component({
   onCardClick,
 }: MorphingCardStackProps) {
   const [layout, setLayout] = useState<LayoutMode>(defaultLayout)
-  const [expandedCard, setExpandedCard] = useState<string | null>(null)
   const [activeIndex, setActiveIndex] = useState(() => Math.max(0,cards.findIndex(card=>card.title===window.barcaReload?.card)))
   const blockClickUntil = useRef(0)
 
@@ -106,7 +105,7 @@ export function Component({
   return (
     <div className={cn("space-y-4", className)}>
       {/* Layout Toggle */}
-      <div className="flex items-center justify-center gap-1 rounded-lg bg-secondary/50 p-1 w-fit mx-auto">
+      <div className="layout-options flex items-center justify-center gap-1 rounded-lg bg-secondary/50 p-1 w-fit mx-auto">
         {(Object.keys(layoutIcons) as LayoutMode[]).map((mode) => {
           const Icon = layoutIcons[mode]
           return (
@@ -134,7 +133,6 @@ export function Component({
           <AnimatePresence mode="popLayout">
             {displayCards.map((card) => {
               const styles = getLayoutStyles(card.stackPosition)
-              const isExpanded = expandedCard === card.id
               const isTopCard = layout === "stack" && card.stackPosition === 0
 
               return (
@@ -144,12 +142,12 @@ export function Component({
                   role="button"
                   tabIndex={layout==="stack" && !isTopCard ? -1 : 0}
                   aria-label={"Open profile for "+card.title}
-                  aria-hidden={layout==="stack" && !isTopCard}
+                  inert={layout==="stack" && !isTopCard}
                   onKeyDown={event=>{if(event.key==="Enter" || event.key===" "){event.preventDefault();onCardClick?.(card)}}}
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{
                     opacity: 1,
-                    scale: isExpanded ? 1.05 : 1,
+                    scale: 1,
                     x: 0,
                     ...styles,
                   }}
@@ -167,7 +165,6 @@ export function Component({
                   whileDrag={{ scale: 1.02, cursor: "grabbing" }}
                   onClick={() => {
                     if (performance.now() < blockClickUntil.current) return
-                    setExpandedCard(isExpanded ? null : card.id)
                     onCardClick?.(card)
                   }}
                   className={cn(
@@ -177,7 +174,6 @@ export function Component({
                     layout === "stack" && isTopCard && "cursor-grab active:cursor-grabbing",
 
                     layout === "list" && "w-full",
-                    isExpanded && "ring-2 ring-primary",
                   )}
                   style={{
                     backgroundColor: card.color || undefined,
@@ -226,6 +222,7 @@ export function Component({
                 "h-1.5 rounded-full transition-all",
                 index === activeIndex ? "w-4 bg-primary" : "w-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/50",
               )}
+              aria-current={index===activeIndex ? "true" : undefined}
               aria-label={`Go to card ${index + 1}`}
             />
           ))}

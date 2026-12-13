@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 
-// One instanced draw fills the existing seats. The atlas keeps the silhouette,
+// The seating sections share one atlas. It keeps the silhouette,
 // scarf and face details without thousands of individually animated meshes.
-function supporters(seats){
+function supporters(sections){
   const atlas=document.createElement('canvas'),cell=96,variants=32
   atlas.width=8*cell;atlas.height=4*cell
   const ctx=atlas.getContext('2d')
@@ -36,20 +36,24 @@ function supporters(seats){
     shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vMapUv=(vec2(mod(fanStyle,8.),3.-floor(fanStyle/8.))+uv)/vec2(8.,4.);')
       .replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.y+=.035*(sin(cheerTime*2.4+fanStyle)+.4*sin(cheerTime*3.7+instanceMatrix[3].x))*uv.y;')
   }
-  const geo=new THREE.PlaneGeometry(1,1),styles=new Float32Array(seats.count)
-  const people=new THREE.InstancedMesh(geo,material,seats.count)
+  const people=new THREE.Group()
   const transform=new THREE.Object3D(),seat=new THREE.Matrix4()
   let seed=1899
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-  for(let i=0;i<seats.count;i++){
-    seats.getMatrixAt(i,seat);transform.position.setFromMatrixPosition(seat)
-    const height=.94+random()*.22
-    transform.position.y+=height*.5+.12
-    transform.rotation.y=Math.atan2(transform.position.x,transform.position.z)+(random()-.5)*.32
-    transform.scale.set(.72+random()*.17,height,1)
-    styles[i]=Math.floor(random()*variants);transform.updateMatrix();people.setMatrixAt(i,transform.matrix)
+  for(const seats of sections){
+    const geo=new THREE.PlaneGeometry(1,1),styles=new Float32Array(seats.count)
+    const block=new THREE.InstancedMesh(geo,material,seats.count)
+    for(let i=0;i<seats.count;i++){
+      seats.getMatrixAt(i,seat);transform.position.setFromMatrixPosition(seat)
+      const height=.94+random()*.22
+      transform.position.y+=height*.5+.12
+      transform.rotation.y=Math.atan2(transform.position.x,transform.position.z)+(random()-.5)*.32
+      transform.scale.set(.72+random()*.17,height,1)
+      styles[i]=Math.floor(random()*variants);transform.updateMatrix();block.setMatrixAt(i,transform.matrix)
+    }
+    geo.setAttribute('fanStyle',new THREE.InstancedBufferAttribute(styles,1))
+    people.add(block)
   }
-  geo.setAttribute('fanStyle',new THREE.InstancedBufferAttribute(styles,1))
   return {people,time}
 }
 

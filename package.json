@@ -24,6 +24,7 @@
     "build:gallery": "esbuild tour.js --bundle --loader:.webp=dataurl --minify --outfile=site/tour.js",
     "build:crest": "esbuild emblem.js --bundle --loader:.webp=dataurl --loader:.svg=text --minify --outfile=site/emblem.js",
     "build": "npm run build:cards && npm run build:gallery && npm run build:crest",
-    "test": "node --test tests/feed.test.cjs"
+    "test": "node --test tests/feed.test.cjs tests/stadium.test.mjs",
+    "test:browser": "node tests/browser.cjs"
   }
 }

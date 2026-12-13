@@ -26,6 +26,8 @@ npm test
 npm run build
 ```
 
+With Google Chrome installed, run `npm run test:browser` after building. It checks the local site at phone and desktop sizes, including landscape trophy inspection, player filters and the fallback for browsers without WebGL. Run `npm run test:browser -- https://fanfcb.vercel.app/` to check production.
+
 For a static preview, serve the **site** directory with a local HTTP server. With Python 3 installed, run the following command and open [localhost on port 4173](http://127.0.0.1:4173/).
 
 ```sh
@@ -53,6 +55,7 @@ Vercel may prompt you to sign in or link a project. The application needs no API
 | `matchday.js`, `crowd-audio.js` | Spectators, floodlights and position-dependent sound |
 | `gallery.js`, `trophy-geometry.js` | Museum cases and trophy geometry |
 | `tests/feed.test.cjs` | Offline API tests with mocked upstream pages |
+| `lib/stadium-floor.mjs`, `tests/stadium.test.mjs` | Stadium walking boundaries and tests for the tunnel and stairs |
 
 Edit the root source files for the generated bundles. Run `npm run build:cards`, `npm run build:gallery` or `npm run build:crest` to rebuild one feature. Commit the resulting files under `site/` alongside the source changes so static previews stay up to date.
 

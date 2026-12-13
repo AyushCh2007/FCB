@@ -18,7 +18,21 @@
 #players .deck-stack .player-tile{position:absolute;width:100%;height:290px;touch-action:pan-y}
 #players .deck-stack .min-w-0{bottom:32px}
 #players .swipe-hint{position:absolute;bottom:9px;left:12px;letter-spacing:.05em}
-#players .deck-list .player-tile{height:78px}
+#players .deck-list .player-tile{min-height:82px;display:flex;align-items:center}
+#players .deck-list .player-tile>div{width:100%;min-width:0;align-items:center}
+#players .deck-list .player-tile .min-w-0{position:static;padding:8px 40px 8px 40px}
+#players .deck-list .player-tile h3{white-space:normal;overflow-wrap:anywhere}
+#players .deck-list .player-tile b{font-size:22px}
+#players .deck-stack .player-tile{user-select:none}
+#players .deck-index button{justify-content:center}
+#team{overflow-x:clip}
+@media(max-width:480px){
+  #players .layout-options button{min-height:42px;padding:8px 10px}
+  #players .deck-list .player-tile h3{font-size:20px}
+  #players .deck-list .player-tile .min-w-0{padding-right:28px}
+  #players .deck-list .player-tile::before{right:9px}
+  #players .deck-index button{width:26px;height:28px}
+}
 #players .deck-list img{width:84px;object-position:top}
 #players .deck-list .min-w-0{left:104px;bottom:12px}
 #players .deck-list .player-tile h3{font-size:23px}

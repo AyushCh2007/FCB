@@ -2,50 +2,9 @@ import * as THREE from 'three'
 import badgeArtwork from './site/crest.svg' with {type:'text'}
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-const stairStart = 41
-const deckRadius = 39
-const deckHeight = 30.1
-const eye = 1.67
-export const stadiumStops = [
-  {name:'Players’ tunnel', position:[0,eye,54], target:[0,eye,39]},
-  {name:'Centre circle', position:[0,eye,0], target:[0,4,-50]},
-  {name:'Stand entrance', position:[0,eye,-38], target:[0,12,-60]},
-  {name:'Upper stand', position:[0,deckHeight+eye,-83], target:[0,3,0]}
-]
+import { stairStart, stairLength, stairCount, deckHeight } from './lib/stadium-floor.mjs'
 
-// The upper promenade follows the same superellipse as the seating bowl.
-function ringValue(x,z,r) {
-  const power=2/.65
-  return (Math.abs(x)/(64+r))**power+(Math.abs(z)/(44+r))**power
-}
-function onPromenade(x,z) {
-  return ringValue(x,z,deckRadius-1.55)>=1 && ringValue(x,z,deckRadius+1.55)<=1
-}
-function floorAt(x,z) {
-  if(onPromenade(x,z)) return deckHeight
-  if(Math.abs(x)<1.92 && z<=-stairStart && z>=-84.5)
-    return Math.min(deckHeight, Math.floor((-z-stairStart)*2)*deckHeight/84)
-  if(Math.abs(x)<2.18 && z>40 && z<57.2) return .03
-  if(Math.abs(x)<=60 && Math.abs(z)<=41.05)return .03
-  return null
-}
-export function moveOnStadiumFloor(position,delta) {
-  for(const axis of ['x','z']){
-    const next=position.clone();next[axis]+=delta[axis]
-    const floor=floorAt(next.x,next.z)
-    if(floor!==null && Math.abs(floor+eye-position.y)<.9){
-      position[axis]=next[axis];position.y=floor+eye
-    }
-  }
-}
-export function locationName({x,y,z}) {
-  if(y>deckHeight)return 'Upper promenade'
-  if(z < -41)return 'Stand stairway'
-  if(z>40)return 'Players’ tunnel'
-  if(Math.abs(z)>34 || Math.abs(x)>52.5)return 'Touchline'
-  return 'On the pitch'
-}
-export function addStadiumDetails(scene,box,mesh,mat) {
+export function addStadiumDetails(scene,box,mesh,mat,redraw) {
   const glow=new THREE.MeshBasicMaterial({color:0xffedc0})
   const blue=new THREE.MeshBasicMaterial({color:0x497aff})
   function strip(x,y,z,w,h,d,material=glow){
@@ -84,7 +43,7 @@ export function addStadiumDetails(scene,box,mesh,mat) {
     const panel=mesh(new THREE.PlaneGeometry(9.5,1.55),muralFinish,side*2.54,2.12,47)
     panel.rotation.y=-side*Math.PI/2
   }
-  const badge=new Image();badge.onload=()=>{paintMural(badge);wallMap.needsUpdate=true};badge.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(badgeArtwork)
+  const badge=new Image();badge.onload=()=>{paintMural(badge);wallMap.needsUpdate=true;redraw()};badge.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(badgeArtwork)
   // Fine netting on the goal backs, side panels and roof.
   const netLines=[]
   function thread(a,b){netLines.push(...a,...b)}
@@ -100,16 +59,16 @@ export function addStadiumDetails(scene,box,mesh,mat) {
   const netGeometry=new THREE.BufferGeometry();netGeometry.setAttribute('position',new THREE.Float32BufferAttribute(netLines,3))
   scene.add(new THREE.LineSegments(netGeometry,new THREE.LineBasicMaterial({color:0xe1e9df,transparent:true,opacity:.48})))
   // Interrupted rows leave a clear flight of physical steps to the concourse.
-  for(let step=0;step<=84;step++){
-    const height=.035+step*deckHeight/84,z=-stairStart-step*.5
+  for(let step=0;step<=stairCount;step++){
+    const height=.035+step*deckHeight/stairCount,z=-stairStart-step*.5
     box(0,height/2,z,4.6,height,.51,0x606979)
     strip(0,height+.005,z+.20,4.45,.016,.05,glow)
   }
   for(const side of [-1,1]){
-    const horizontal=42,slant=Math.hypot(horizontal,deckHeight)
-    const rail=box(side*2.25,1+deckHeight/2,-62,.075,.08,slant,0xe5c394)
+    const horizontal=stairLength,slant=Math.hypot(horizontal,deckHeight)
+    const rail=box(side*2.25,1+deckHeight/2,-stairStart-horizontal/2,.075,.08,slant,0xe5c394)
     rail.rotation.x=Math.atan2(deckHeight,horizontal)
-    for(let i=0;i<=84;i+=6)box(side*2.25,.5+i*deckHeight/84,-41-i*.5,.07,1,.07,0xe5c394)
+    for(let i=0;i<=stairCount;i+=5)box(side*2.25,.5+i*deckHeight/stairCount,-stairStart-i*.5,.07,1,.07,0xe5c394)
   }
   const vertices=[],indices=[]
   for(let i=0;i<=240;i++){

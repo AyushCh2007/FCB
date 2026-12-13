@@ -65,10 +65,24 @@
   window.addEventListener('pagehide',finish)
   function loadCrest(){
     const script=document.createElement('script')
-    script.src='emblem.js';document.body.append(script)
+    script.src='emblem.js'
+    script.onerror=()=>{document.querySelector('#hero .controls').hidden=true}
+    script.onload=()=>{
+      for(const button of document.querySelectorAll('#hero .controls button'))button.disabled=false
+    }
+    document.body.append(script)
   }
   if(home && !reduce.matches && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward'){
     overlay.addEventListener('close',loadCrest,{once:true})
     play()
-  }else loadCrest()
+  }else if(home)loadCrest()
+  else window.addEventListener('pageshow',()=>{
+    // Deep links and restored tours don't need a second WebGL context yet.
+    const observer=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)return
+      observer.disconnect()
+      loadCrest()
+    },{rootMargin:'160px'})
+    observer.observe(document.querySelector('#hero'))
+  },{once:true})
 })()

@@ -70,6 +70,7 @@
     layout('Dream XI','<p>Drag a shirt into position or choose a player to swap.</p><label>Formation<select id="form"></select></label><label>Lineup slot<select id="slot"></select></label><label>Player<select id="pick"></select></label>')
     optionList(el('form'),formationList);el('form').selectedIndex=formationList.indexOf(formation)
     optionList(el('pick'),players);syncSelection()
+    document.fonts.ready.then(()=>{if(activity==='xi')drawBoard()})
     el('form').onchange=()=>{
       cancelAnimationFrame(frame);formation=formationList[el('form').selectedIndex]
       const from=spots.map(p=>[...p]),to=positions(formation),start=performance.now()
@@ -95,8 +96,19 @@
     lettering(printName.toUpperCase(),300,276,40,ink,'A,Arial',250);lettering(number,300,452,169,ink)
     lettering('FC BARCELONA',300,660,20,'#eed6a5')
   }
+  document.addEventListener('barca:roster',()=>{
+    // Keep the visitor's XI and replace only players who left the squad.
+    const available=players.filter(name=>!lineup.includes(name))
+    lineup=lineup.map(name=>players.includes(name)?name:available.shift())
+    if(activity==='xi'){
+      optionList(el('pick'),players)
+      syncSelection()
+    }
+    saveBoard()
+  })
   function kit(){
     layout('Kit studio','<p>Choose the colours and personalise the back of your shirt.</p><fieldset><legend>Colourway</legend><div id="swatches"></div></fieldset><label>Shirt name<input id="nick" maxlength="14"></label><label>Number<input id="num" inputmode="numeric" maxlength="2"></label>')
+    ctx.canvas.style.touchAction='pan-y'
     el('nick').value=printName;el('num').value=number
     for(const [key,palette] of Object.entries(kits)){
       const button=document.createElement('button');button.textContent=key;button.style.setProperty('--swatch',palette[1]);button.setAttribute('aria-pressed',String(colour===key))

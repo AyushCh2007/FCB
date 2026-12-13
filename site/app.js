@@ -1,9 +1,17 @@
 const header=document.querySelector('header');const $=s=>document.querySelector(s),nav=$('nav'),dlg=$('dialog'),btn=(t,f)=>'<button onclick="'+f+'">'+t+'</button>'
-menu.onclick=()=>nav.classList.toggle('open')
-nav.onclick=()=>nav.classList.remove('open')
+function toggleMenu(open){
+  nav.classList.toggle('open',open)
+  menu.setAttribute('aria-expanded',String(open))
+}
+menu.onclick=()=>toggleMenu(!nav.classList.contains('open'))
+nav.onclick=()=>toggleMenu(false)
+document.addEventListener('pointerdown',event=>{if(!nav.contains(event.target)&&!menu.contains(event.target))toggleMenu(false)})
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&nav.classList.contains('open')){toggleMenu(false);menu.focus()}
+})
 onhashchange=()=>[...nav.children].forEach(a=>a.classList.toggle('on',a.hash===location.hash))
 onhashchange()
-function pop(t,s){$('article').innerHTML='<h3>'+t+'</h3>'+s;if(!dlg.open)dlg.showModal()}
+function pop(t,s){$('article').innerHTML='<h3>'+t+'</h3>'+s;if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 let feed=snapshot,online=false,activeFilter=0
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const source='https://www.fcbarcelona.com/en/football/first-team/'
@@ -15,9 +23,18 @@ function fixtures(){pop('MATCH CENTER','<small>'+stamp()+'</small><p>Confirmed k
 function portrait(p){let local=snapshot.squad.some(q=>q.photo===p.photo&&q.url===p.url);return '<img loading="lazy" alt="" src="'+esc(local?'photos/'+p.url.split('/').at(-2)+'.jpg':p.photo+'?width=470&height=470')+'" onerror="this.onerror=null;this.src=\'crest.svg\'">'}
 function profile(i){let p=feed.squad[i];pop(esc(p.name),portrait(p)+'<h3>'+esc(p.num+' · '+p.role)+'</h3><a href="'+esc(p.url)+'">Official stats ↗</a>　'+btn('Next player →','profile('+(i+1)%feed.squad.length+')'))}
 function filter(k=0){activeFilter=k;let list=['All','Forward','Midfielder','Defender','Goalkeeper'];filters.innerHTML=list.map((t,i)=>btn(t,'filter('+i+')')).join(' ')+' <a href="'+source+'players">Official squad ↗</a>';filters.children[k].className='active';window.renderPlayerDeck(feed.squad.flatMap((p,i)=>!k||p.role===list[k]?[{id:p.url,title:p.name,description:p.role,number:p.num,photo:snapshot.squad.some(q=>q.url===p.url&&q.photo===p.photo)?'photos/'+p.url.split('/').at(-2)+'.jpg':p.photo+'?width=470&height=470',index:i}]:[]),k)}
-async function refresh(){try{let d=await (await fetch('./api/feed')).json();if(!d.games?.length||!d.squad?.length)throw Error();feed=d;online=true;filter(activeFilter)}catch{online=false}tick()}
+async function refresh(){try{let d=await (await fetch('./api/feed')).json();if(!d.games?.length||!d.squad?.length)throw Error();feed=d;online=true;filter(activeFilter);updateRoster()}catch{online=false}tick()}
 tick();setInterval(tick,1000);if(location.protocol.startsWith('http')){refresh();setInterval(refresh,900000)}
-const starters=['Forward','Midfielder','Defender','Goalkeeper'].flatMap((r,i)=>feed.squad.filter(p=>p.role===r).slice(0,[3,3,4,1][i])),pool=[...new Set([...starters,...feed.squad])],names=pool.map(p=>p.name),nums=pool.map(p=>p.num||'–')
+const names=[],nums=[]
+function updateRoster(){
+  const starters=['Forward','Midfielder','Defender','Goalkeeper'].flatMap((role,i)=>feed.squad.filter(p=>p.role===role).slice(0,[3,3,4,1][i]))
+  const pool=[...new Set([...starters,...feed.squad])]
+  if(pool.length===names.length && pool.every((p,i)=>p.name===names[i] && (p.num||'–')===nums[i]))return
+  names.splice(0,names.length,...pool.map(p=>p.name))
+  nums.splice(0,nums.length,...pool.map(p=>p.num||'–'))
+  document.dispatchEvent(new Event('barca:roster'))
+}
+updateRoster()
 
 document.addEventListener('barca:save-view',({detail})=>{
   detail.filter=activeFilter
