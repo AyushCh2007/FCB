@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+scanner=gitleaks
+if [ -x .local-tools/gitleaks.exe ]; then
+  scanner=.local-tools/gitleaks.exe
+fi
+while read -r local_ref local_id remote_ref remote_id; do
+  case "$local_id" in
+    0000000000000000000000000000000000000000) continue ;;
+  esac
+  range="$local_id"
+  if git cat-file -e "$remote_id^{commit}" 2>/dev/null; then
+    range="$remote_id..$local_id"
+  fi
+  "$scanner" git --redact --no-banner --log-opts="$range" .
+done

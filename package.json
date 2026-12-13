@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "framer-motion": "^15.0.2",
+    "lucide-react": "^1.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
+  },
+  "name": "fanfcb",
+  "private": true,
+  "scripts": {
+    "build:cards": "tsc -p tsconfig.json && tailwindcss -i players.css -o site/players.css --minify && esbuild players.tsx --bundle --minify --outfile=site/players.js",
+    "build:gallery": "esbuild tour.js --bundle --loader:.webp=dataurl --minify --outfile=site/tour.js",
+    "build:crest": "esbuild emblem.js --bundle --loader:.webp=dataurl --loader:.svg=text --minify --outfile=site/emblem.js",
+    "build": "npm run build:cards && npm run build:gallery && npm run build:crest",
+    "test": "node --test tests/feed.test.cjs"
+  }
+}
