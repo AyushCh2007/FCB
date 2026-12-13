@@ -54,7 +54,7 @@ Vercel may prompt you to sign in or link a project. The application needs no API
 | `gallery.js`, `trophy-geometry.js` | Museum cases and trophy geometry |
 | `tests/feed.test.cjs` | Offline API tests with mocked upstream pages |
 
-Edit the root source files for the generated bundles. Run `npm run build:cards`, `npm run build:gallery` or `npm run build:crest` to rebuild one feature. Commit the resulting files under `site/` alongside the source changes. The checked-in bundles let Vercel serve the project directly from that folder.
+Edit the root source files for the generated bundles. Run `npm run build:cards`, `npm run build:gallery` or `npm run build:crest` to rebuild one feature. Commit the resulting files under `site/` alongside the source changes so static previews stay up to date.
 
 ## Squad and fixture API
 
@@ -75,9 +75,20 @@ The server requests two fixed club pages. It rejects redirects, limits each HTML
 
 ## Deployment
 
-1. Run the build and tests above. Check the generated changes with `git status`.
-2. In Vercel, set the project root to `site`, the framework to **Other** and the output directory to the project root. Leave the build command empty to use the committed bundles.
-3. Verify the preview homepage and `/api/feed` before promoting it. A successful feed response includes a squad, upcoming games and the refresh timestamp.
+Each push to `main` in [AyushCh2007/FCB](https://github.com/AyushCh2007/FCB) triggers a Vercel production build. Successful builds go live at [fanfcb.vercel.app](https://fanfcb.vercel.app/) automatically.
+
+| Vercel setting | Value |
+| --- | --- |
+| Framework preset | Other |
+| Root directory | `site` |
+| Include source files outside the root directory | Enabled |
+| Install command | `cd .. && npm ci` |
+| Build command | `cd .. && npm run build` |
+| Output directory | `.` |
+
+The commands run from `site/` and move up one directory to use the repository's lockfile and build scripts. Vercel serves the generated files from `site/` and runs `site/api/feed.js` as a function.
+
+Run `npm test` and `npm run build` before pushing. After a push to `main`, match the commit SHA in Vercel's **Deployments** tab to the GitHub commit. Once the production deployment is **Ready**, check the [homepage](https://fanfcb.vercel.app/) and [live feed](https://fanfcb.vercel.app/api/feed) for the squad, games and refresh timestamp.
 
 ## Keeping credentials out of Git
 
