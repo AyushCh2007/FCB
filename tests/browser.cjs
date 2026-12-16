@@ -25,6 +25,7 @@ async function check(browser, width, height, webgl = true) {
   await page.goto(url, { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('#welcome', { state: 'hidden' })
   await page.evaluate(() => document.fonts.ready)
+  await page.waitForSelector('#hero-light .scene-spotlight')
   await checkWidth()
   if (mobile) {
     await click('#menu')
@@ -89,11 +90,43 @@ async function check(browser, width, height, webgl = true) {
   await click('.deck-list .player-tile:first-child')
   await click('article button')
   await click('dialog .close')
+  if (!mobile) {
+    for (const selector of ['.deck-list .player-tile', '#stories button', '.fan-choices button', '#matches']) {
+      const card = page.locator(selector).first()
+      await card.hover({position:{x:24,y:28}})
+      await page.waitForFunction(selector => {
+        const card = document.querySelector(selector)
+        const layer = card.querySelector('.card-light') || card
+        const edge = getComputedStyle(layer,'::after')
+        return card.style.getPropertyValue('--edge-center') &&
+          edge.backgroundImage.includes('radial-gradient') && edge.opacity === '1'
+      }, selector)
+      const backgroundGlow = await card.evaluate(element => {
+        const layer = element.querySelector('.card-light') || element
+        return getComputedStyle(layer, '::before').maskImage === 'none'
+      })
+      assert.equal(backgroundGlow, selector === '.fan-choices button' || selector === '#matches')
+      const box = await card.boundingBox()
+      await card.hover({position:{x:box.width - 8,y:box.height / 2}})
+      await page.waitForFunction(selector =>
+        document.querySelector(selector).style.getPropertyValue('--edge-center').startsWith('100% '), selector)
+    }
+  }
   await click('#stories button:first-child')
   await click('article button:nth-of-type(2)')
   assert.match(await page.innerText('article p'), /Camp Nou/)
+  assert.equal(await page.innerText('.story-tabs [aria-selected=true]'), '1957')
+  await page.focus('#story-tab-1')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.innerText('#story-panel h4'), '1992')
+  assert.equal(await page.innerText('.story-tabs :focus'), '1992')
   await click('dialog .close')
   await click('#stories button:last-child')
+  assert.equal(await page.innerText('.story-tabs [aria-selected=true]'), 'Messi')
+  await click('#story-tab-3')
+  assert.equal(await page.innerText('#story-panel h4'), 'Ronaldinho')
+  assert.match(await page.innerText('#story-panel p'), /2005/)
+  await checkWidth()
   await click('dialog .close')
   for (const tab of ['kit','quiz','xi']) {
     await click('[data-activity="'+tab+'"]')

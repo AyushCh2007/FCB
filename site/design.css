@@ -67,7 +67,8 @@ dialog:not(#welcome){overscroll-behavior:contain}
   #hero{height:clamp(530px,68vw,690px)}
   #hero #emblem{left:35%;width:65%}
   #hero.inspect #emblem{left:0;width:100%}
-  .copy{max-width:31%}
+  .copy{max-width:36%}
+  .copy h1{font-size:7.5vw;white-space:nowrap}
   .copy small{display:block;line-height:1.65}
   .actions a{margin-right:0}
 }
@@ -112,4 +113,28 @@ dialog:not(#welcome){overscroll-behavior:contain}
   #tour #view.inspecting #exhibitPanel{inset:0 0 0 auto;width:42%;height:100%;max-height:none;padding:10px}
   #view #exhibitPanel h3{font-size:19px}
   #view #rotateAward{position:static}
+}
+
+/* The beam follows the same eased pointer as the crest. */
+#hero-light{position:absolute;inset:0 0 0 34%;pointer-events:none;mix-blend-mode:screen}
+#hero-light .scene-spotlight{left:20%;top:-44%;width:58%;height:165%;opacity:.39}
+#hero.inspect #hero-light{left:0}
+@media(max-width:760px){#hero-light{inset:0 0 48%}}
+.story-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:22px 0 16px}
+.story-tabs button{position:relative;margin:0;padding:10px 13px;border-radius:24px;background:#080f27;color:#e6ebff;border-color:#425073}
+.story-tabs button:hover{border-color:var(--g)}
+.story-tabs button[aria-selected=true]{background:var(--g);border-color:var(--g);color:#101328;box-shadow:0 3px 18px #ffcc3426}
+.story-tabs button::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;vertical-align:2px}
+.story-tabs button[aria-selected=true]::before{background:currentColor}
+.story-tabs button:focus-visible{outline:2px solid white;outline-offset:2px}
+#story-panel{border-left:3px solid var(--g);padding:14px 18px;background:linear-gradient(110deg,#203362,#111936);border-radius:0 10px 10px 0;min-height:150px}
+#story-panel h4{font:28px/1.2 A;color:var(--g);margin:0 0 8px}
+#story-panel p{margin:0;color:#edf2ff}
+@media(prefers-reduced-motion:no-preference){
+  .story-tabs button{transition:background .22s,color .22s,border-color .22s,box-shadow .22s}
+  .story-tabs button[aria-selected=true]{animation:tab-lift .3s ease-out}
+  #story-panel>*{animation:fact-enter .32s ease-out both}
+  #story-panel p{animation-delay:.05s}
+  @keyframes tab-lift{50%{transform:translateY(-3px)}}
+  @keyframes fact-enter{from{opacity:0;transform:translateX(-10px)}}
 }

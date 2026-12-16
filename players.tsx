@@ -1,6 +1,23 @@
 import { createRoot } from "react-dom/client"
 import { MotionConfig } from "framer-motion"
+import { Spotlight } from "@/components/ui/spotlight"
+import { syncGlow } from "@/components/ui/spotlight-card"
 import { Component, type LayoutMode } from "./components/ui/morphing-card-stack"
+
+createRoot(document.getElementById("hero-light")!).render(<Spotlight fill="#c6e4ff" />)
+
+// Delegation also covers cards recreated by filters, dialogs and the Fan Zone.
+function trackCard(event: PointerEvent) {
+  if (!(event.target instanceof Element)) return
+  const card = event.target.closest<HTMLElement>(
+    '.player-tile, .reveal-card, #stories button, .fan-choices button, .fan-work, .fan-trivia, .game, #story-panel, #exhibitPanel, #matches'
+  )
+  if (!card) return
+  if (!card.hasAttribute('data-lit')) card.setAttribute('data-lit', '')
+  syncGlow(card, event)
+}
+document.addEventListener('pointermove', trackCard, { passive: true })
+document.addEventListener('pointerdown', trackCard, { passive: true })
 type Player = { id: string; title: string; description: string; number: string; photo: string; index: number }
 declare global {
   interface Window {

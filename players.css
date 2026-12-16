@@ -2,6 +2,72 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @source "./components/ui/morphing-card-stack.tsx";
+@source "./components/ui/demo.tsx";
+@source "./components/ui/card.tsx";
+@source "./components/ui/splite.tsx";
+@source "./components/ui/spotlight-card.tsx";
+
+[data-glow] {
+  background: #9992;
+  border: 2px solid #ffffff24;
+}
+#stories button, .game, #story-panel, #matches, .fan-work, .fan-trivia { position: relative }
+/* Squad cards already use their pseudo-elements for photo shading and arrows. */
+.card-light {
+  position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:3;
+}
+:is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light) {
+  --blue:var(--glow-primary,#1674ff);
+  --red:var(--glow-secondary,#ed174c);
+  --gx:var(--glow-x,50%);
+  --gy:var(--glow-y,50%);
+  --rim:
+    radial-gradient(28px at var(--edge-center,50% 0%), #ffffffd9, transparent),
+    radial-gradient(var(--edge-radius,95px) at var(--edge-blue,35% 0%),var(--blue) 20%,transparent),
+    radial-gradient(var(--edge-radius,95px) at var(--edge-red,65% 0%),var(--red) 20%,transparent);
+}
+:is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light)::before,
+:is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light)::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:2;
+  border-radius:inherit; opacity:var(--glow-opacity,0);
+  transition:opacity .32s ease-out;
+}
+:is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light)::before {
+  /* Fade inward from each edge, leaving the portrait untouched in the center. */
+  background:var(--rim);
+  --falloff:#000, #0006 8px, transparent 20px;
+  mask:linear-gradient(to right,var(--falloff)), linear-gradient(to left,var(--falloff)),
+       linear-gradient(to bottom,var(--falloff)), linear-gradient(to top,var(--falloff));
+  mix-blend-mode:screen;
+}
+#fans [data-lit]::before, #matches[data-lit]::before {
+  mask:none;
+  background:
+    radial-gradient(185px at calc(var(--gx) - 52px) var(--gy),var(--blue),transparent 95%),
+    radial-gradient(185px at calc(var(--gx) + 52px) var(--gy),var(--red),transparent 95%);
+  opacity:calc(var(--glow-opacity,0) * .42);
+}
+:is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light)::after {
+  padding: 4px;
+  background:var(--rim);
+  mask:linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+  mask-composite:exclude;
+}
+:is([data-glow], [data-lit]):is(:active,:focus-visible) {--glow-opacity:1}
+@media(hover:hover){
+  :is([data-glow], [data-lit]):hover {--glow-opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  :is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light) {
+    --gx:50%; --gy:50%;
+  }
+}
+.scene-spotlight{position:absolute;width:55%;height:135%;pointer-events:none;opacity:.25;rotate:32deg}
+.loader{width:32px;height:32px;border:3px solid #ffffff45;border-top-color:white;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+  .loader{animation:scene-spin .8s linear infinite}
+  @keyframes scene-spin{to{transform:rotate(360deg)}}
+}
 #players{margin-top:22px}
 #players button{animation:none;min-height:0;text-indent:0;padding:9px 14px;margin:0;background:#10192a;color:#e8eaf0;border:1px solid #34435c;font:600 13px Arial;display:inline-flex;align-items:center;flex-direction:row;gap:6px;text-transform:capitalize}
 #players button[aria-pressed=true]{background:#ffc944;color:#0f1827}
@@ -42,15 +108,14 @@
 #players .deck-index button.w-4:after{background:#ffcc38}
 @media(prefers-reduced-motion:reduce){#players *{animation-duration:.001ms!important}}
 #players .reveal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,43%),1fr));gap:clamp(10px,1.3vw,22px)}
-#players button.reveal-card{position:relative;isolation:isolate;width:100%;height:auto;aspect-ratio:.79;overflow:hidden;display:block;border-radius:15px;padding:0;text-align:left;cursor:pointer;transition:scale .5s ease,opacity .5s ease,filter .5s ease}
+#players button.reveal-card{position:relative;isolation:isolate;width:100%;height:auto;aspect-ratio:.79;overflow:hidden;display:block;border-radius:15px;padding:0;text-align:left;cursor:pointer;transition:scale .5s ease,box-shadow .32s ease}
 #players .reveal-card img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:-2}
 #players .reveal-card:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 36%,#020715ed)}
 #players .reveal-card b{position:absolute;left:14px;top:10px;font:32px A;color:#ffd357;text-shadow:0 2px 8px #101728}
 .reveal-caption{position:absolute;left:14px;right:12px;bottom:18px;color:white}
 .reveal-caption span{display:block;text-transform:uppercase;font:10px Arial;letter-spacing:.18em;color:#ffd478}
 .reveal-caption strong{display:block;margin-top:5px;font:clamp(19px,2.3vw,33px)/1.15 A}
-@media(hover:hover){#players .reveal-grid:has(.reveal-card:hover) .reveal-card:not(:hover):not(:focus-visible){scale:.97;opacity:.6;filter:blur(2px)}#players .reveal-card:hover{scale:1.05;z-index:2}}
-#players .reveal-grid:has(:focus-visible) .reveal-card:not(:focus-visible){scale:.97;opacity:.6;filter:blur(2px)}
+@media(hover:hover){#players .reveal-card:hover{scale:1.05;z-index:2}}
 #players .reveal-card:focus-visible{scale:1.05;outline:2px solid gold;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){#players .reveal-grid .reveal-card{transition:none;scale:1!important}}
 #players .deck-list .player-tile{transition:background .3s,border-color .3s,box-shadow .3s}

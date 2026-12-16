@@ -179,6 +179,7 @@ export function Component({
                     backgroundColor: card.color || undefined,
                   }}
                 >
+                  <span className="card-light" aria-hidden="true" />
                   <div className="flex items-start gap-3">
                     {card.icon && (
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">

@@ -44,7 +44,51 @@ document.addEventListener('barca:save-view',({detail})=>{
 filter([0,1,2,3,4].includes(window.barcaReload?.filter)?window.barcaReload.filter:0)
 const titles=['History','Trophy room','Camp Nou','Legends'],data=[['1899|Joan Gamper and fellow football enthusiasts found the club in Barcelona.','1957|Camp Nou opens its doors.','1992|Koeman scores at Wembley to win Barça’s first European Cup.','2009|Guardiola’s team wins six trophies in a calendar year.','2015|Barça completes its second continental treble in Berlin.'],['European Cup|Five winning finals through 2015: 1992, 2006, 2009, 2011 and 2015.','La Liga|Barça won the inaugural Spanish league in 1929.','Copa del Rey|The first cup triumph came in 1910 against Español de Madrid.'],['The stands|Opened on 24 September 1957 in Les Corts, the ground replaced Les Corts stadium.','The pitch|A 105 × 68 metre playing surface sits at the heart of the stadium.','The museum|Opened in 1984, the museum traces the club through shirts, photographs and silverware.'],['Messi|672 competitive goals for Barça.','Xavi|The midfield conductor of Guardiola’s side.','Iniesta|His late strike at Stamford Bridge sent Barça to the 2009 final.','Ronaldinho|The Brazilian playmaker won the 2005 Ballon d’Or.']]
 stories.innerHTML=titles.map((t,i)=>btn('<b>'+['1899','★','1957','10'][i]+'</b>'+t+'　↗','tourStory('+i+')')).join('')
-function story(i,j=0){pop(titles[i],data[i].map((s,k)=>btn(s.split('|')[0],'story('+i+','+k+')')).join(' ')+'<p>'+data[i][j].split('|')[1]+'</p>')}
+function story(i,j=0){
+  const entries=data[i].map(item=>item.split('|'))
+  const tabs=document.createElement('div')
+  tabs.className='story-tabs'
+  tabs.setAttribute('role','tablist')
+  tabs.setAttribute('aria-label',titles[i])
+  const panel=document.createElement('div')
+  panel.id='story-panel'
+  panel.setAttribute('role','tabpanel')
+  panel.tabIndex=0
+  function select(index){
+    const [label,description]=entries[index]
+    buttons.forEach((button,k)=>{
+      button.setAttribute('aria-selected',String(k===index))
+      button.tabIndex=k===index?0:-1
+    })
+    panel.setAttribute('aria-labelledby',buttons[index].id)
+    const heading=document.createElement('h4')
+    const detail=document.createElement('p')
+    heading.textContent=label
+    detail.textContent=description
+    panel.replaceChildren(heading,detail)
+  }
+  const buttons=entries.map(([label],index)=>{
+    const button=document.createElement('button')
+    button.textContent=label
+    button.id='story-tab-'+index
+    button.setAttribute('role','tab')
+    button.setAttribute('aria-controls',panel.id)
+    button.onclick=()=>select(index)
+    button.onkeydown=event=>{
+      const count=entries.length
+      const next={ArrowLeft:(index+count-1)%count,ArrowRight:(index+1)%count,Home:0,End:count-1}[event.key]
+      if(next===undefined)return
+      event.preventDefault()
+      select(next)
+      buttons[next].focus()
+    }
+    return button
+  })
+  tabs.append(...buttons)
+  select(j)
+  pop(titles[i],'')
+  dlg.querySelector('article').append(tabs,panel)
+}
 const badge=$('.brand img')
 header.addEventListener('pointermove',e=>{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)badge.style.transform='perspective(160px) rotateY('+(e.clientX/innerWidth-.5)*80+'deg) rotateX('+(38-e.clientY)/2+'deg)'})
 header.onpointerleave=()=>badge.style.transform=''

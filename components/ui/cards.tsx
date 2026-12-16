@@ -14,6 +14,7 @@ export default function HoverRevealCards({items, className, onSelect}: HoverReve
       <motion.button type="button" layoutId={item.id} className="reveal-card"
         aria-label={`Open profile for ${item.title}`} onClick={() => onSelect?.(item)}>
         {item.icon}
+        <span className="card-light" aria-hidden="true" />
         <span className="reveal-caption"><span>{item.description}</span><strong>{item.title}</strong></span>
       </motion.button>
     </div>)}

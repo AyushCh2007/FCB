@@ -14,7 +14,7 @@ else {
 }
 function startHero(){
 let r=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true}),s=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.1,100),pivot=new T.Group(),badge=new T.Group()
-r.setPixelRatio(Math.min(devicePixelRatio,2));cam.position.z=8.6;s.add(pivot);pivot.add(badge)
+r.setPixelRatio(Math.min(devicePixelRatio,1.5));cam.position.z=8.6;s.add(pivot);pivot.add(badge)
 const generator=new T.PMREMGenerator(r), room=new RoomEnvironment()
 s.environment=generator.fromScene(room,0,.1,100,{size:64}).texture
 room.dispose();generator.dispose()
@@ -37,13 +37,10 @@ let bounds=new T.Box3().setFromObject(badge),mid=bounds.getCenter(new T.Vector3(
 badge.scale.set(scale,-scale,scale);badge.position.copy(mid).multiply(badge.scale).negate()
 mount.append(r.domElement);mount.classList.add('ready')
 let reverse=badge.clone();reverse.rotation.y=Math.PI;reverse.position.x*=-1;reverse.position.z=-badge.position.z-11*scale;pivot.add(reverse)
-const composition = new T.Group()
-s.add(composition)
-composition.add(pivot)
 const portraitMaterial = new T.MeshBasicMaterial({transparent:true,depthWrite:false})
 const portrait = new T.Mesh(new T.PlaneGeometry(1,1),portraitMaterial)
 portrait.visible=false
-composition.add(portrait)
+s.add(portrait)
 new T.TextureLoader().load(portraitUrl,texture=>{
   texture.colorSpace=T.SRGBColorSpace
   portraitMaterial.onBeforeCompile=shader=>{
@@ -58,6 +55,8 @@ new T.TextureLoader().load(portraitUrl,texture=>{
 const pointer = new T.Vector2(), eased = new T.Vector2()
 const compact=matchMedia('(max-width:760px)')
 let visible=false, frame=0, last=0, spin=0, dragStart=null, focus=false, inspection=0
+let elapsed=0, drift=reduce?0:1
+const lightLayer=document.querySelector('#hero-light')
 pivot.rotation.y=reduce?-.32:-1.18
 function resize() {
   const width=mount.clientWidth,height=mount.clientHeight
@@ -69,43 +68,59 @@ function resize() {
 function paint(now) {
   frame=0
   if(!visible||document.hidden)return
-  const dt=Math.min((now-last)/1000,.05)
+  const dt=T.MathUtils.clamp((now-last)/1000,0,.08)
   last=now
-  const ease=reduce?1:1-Math.exp(-8*dt)
+  const ease=reduce?1:1-Math.exp(-6*dt)
   eased.lerp(pointer,ease)
   inspection=T.MathUtils.lerp(inspection,Number(focus),ease)
   const depth=1-inspection
   const small=compact.matches
-  const width=2*8.6*Math.tan(Math.PI/10)*cam.aspect
+  const viewHeight=2*cam.position.z*Math.tan(T.MathUtils.degToRad(cam.fov/2))
+  const width=viewHeight*cam.aspect
   const sway=reduce?0:eased.x, rise=reduce?0:eased.y
-  composition.rotation.set(rise*.034,sway*.105,-.012*depth)
-  composition.position.set(sway*.09,rise*-.065,0)
-  pivot.position.set(-width*(small?.195:.16)*depth,.12*depth,-.35*depth)
-  const targetAngle=spin-.36*depth+sway*.43
-  pivot.rotation.y=T.MathUtils.lerp(pivot.rotation.y,targetAngle,ease)
-  pivot.rotation.x=-.055+rise*.20
-  pivot.rotation.z=-.085*depth
+  // Keep the layers slightly out of phase. Fade out the float during manual rotation.
+  elapsed+=dt
+  drift=T.MathUtils.lerp(drift,Number(!reduce&&!focus&&dragStart===null),ease)
+  const arc=Math.sin(elapsed*.87)*drift
+  const lift=Math.sin(elapsed*1.19)*drift
+  const float=Math.sin(elapsed*1.04+.9)*drift
+  // Use the visible width at each layer's depth, so perspective doesn't
+  // pull the two silhouettes together on narrow screens.
+  const back=1+.35*depth/cam.position.z
+  const front=1-(.64+.07*lift)/cam.position.z
+  const travel=Math.min(width,viewHeight*1.45)
+  // Ease the inward travel near the sleeve, keeping full outward parallax.
+  const dx=travel*(.019*sway+.004*sway*sway+.005*arc)
+  const dy=travel*.025*rise*(1+.32*Math.min(0,sway))
+  pivot.position.set((-width*.277-dx)*back*depth,
+    (viewHeight*.115+travel*.012*lift+dy)*back*depth,-.35*depth)
+  const targetAngle=spin-.32*depth+sway*.56+.18*arc
+  pivot.rotation.y=T.MathUtils.lerp(pivot.rotation.y,targetAngle,reduce?1:1-Math.exp(-10*dt))
+  pivot.rotation.x=-.055+rise*.28+.065*lift
+  pivot.rotation.z=-.085*depth+.035*arc
   // Fit the badge to the available half of the scene, or the full inspection view.
-  const scale=Math.min(small?.77:.90,cam.aspect*.80)
+  const scale=Math.min(viewHeight*.61,width*.35)*back/4.25
   pivot.scale.setScalar(T.MathUtils.lerp(scale,Math.min(.95,cam.aspect*1.08),inspection))
-  const height=Math.min(small?3.64:4.74,cam.aspect*(small?3.60:3.88))
+  const height=Math.min(viewHeight*(small?.94:.90),width*.595)*front
   portrait.scale.set(height*1006/886,height,1)
-  portrait.position.set(width*(small?.115:.16)+sway*.08,-.33-rise*.055,.64)
-  portrait.rotation.y=-sway*.038
+  portrait.position.set((width*.191+dx)*front,
+    (-viewHeight*.045+travel*.011*float-dy)*front,.64+.07*lift)
+  portrait.rotation.set(-rise*.035,-sway*.075,.012*float-.021*sway)
+  lightLayer.style.translate=(sway*18+arc*5)+'% '+(rise*14+lift*4)+'%'
   portraitMaterial.opacity=depth
-  key.position.x=-2+sway*3.5
+  key.position.x=-2+sway*4+arc*1.7
   r.render(s,cam)
-  // Stop rendering once the pose has settled. Input and resize wake it again.
-  if(!reduce && (eased.distanceToSquared(pointer)>1e-6 ||
+  // Only the visible hero needs continuous frames. Inspection rests once settled.
+  if(!reduce && (!focus || drift>.001 || eased.distanceToSquared(pointer)>1e-6 ||
     Math.abs(inspection-Number(focus))>.0005 || Math.abs(pivot.rotation.y-targetAngle)>.0005))requestDraw()
 }
-function requestDraw(){if(visible&&!frame)frame=requestAnimationFrame(paint)}
+function requestDraw(){if(visible&&!document.hidden&&!frame)frame=requestAnimationFrame(paint)}
 document.addEventListener('visibilitychange',requestDraw)
 canvas.addEventListener('webglcontextrestored',requestDraw)
 new ResizeObserver(resize).observe(mount)
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;last=performance.now();requestDraw()}).observe(root)
 function aim(event){
-  const bounds=mount.getBoundingClientRect()
+  const bounds=root.getBoundingClientRect()
   pointer.set(T.MathUtils.clamp((event.clientX-bounds.left)/bounds.width*2-1,-1,1),
               T.MathUtils.clamp((event.clientY-bounds.top)/bounds.height*2-1,-1,1))
   if(dragStart!==null){spin+=(event.clientX-dragStart)*.012;dragStart=event.clientX}
