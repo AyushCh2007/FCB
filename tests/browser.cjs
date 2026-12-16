@@ -38,6 +38,8 @@ async function checkTouch(page) {
   }, null, {timeout:5000})
   const next = page.locator('.reveal-card').nth(1)
   const other = await next.boundingBox()
+  await touch('touchMove', (box.x + box.width + other.x) / 2, y)
+  await checkGap(page, '.reveal-grid')
   await touch('touchMove', other.x + 30, y)
   await page.waitForFunction(() => {
     const [first, second] = document.querySelectorAll('.reveal-card')
@@ -65,6 +67,16 @@ async function checkTouch(page) {
   assert.equal(await page.isVisible('dialog[open]'), false)
   await session.detach()
   await page.evaluate(() => scrollTo({top:0,behavior:'instant'}))
+}
+
+async function checkGap(page, selector) {
+  await page.waitForFunction(selector => {
+    const group = document.querySelector(selector)
+    const edges = [...group.querySelectorAll('[data-glow-gap]')]
+    return getComputedStyle(group, '::before').opacity === '1' &&
+      edges.length === 2 && edges.every(el =>
+        Number(getComputedStyle(el.querySelector('.card-light') || el, '::after').opacity) > .5)
+  }, selector, {timeout:2000})
 }
 
 async function check(browser, width, height, webgl = true) {
@@ -155,6 +167,7 @@ async function check(browser, width, height, webgl = true) {
   if (!mobile) {
     for (const selector of ['.deck-list .player-tile', '#stories button', '.fan-choices button', '#matches']) {
       const card = page.locator(selector).first()
+      await card.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
       await card.hover({position:{x:24,y:28}})
       await page.waitForFunction(selector => {
         const card = document.querySelector(selector)
@@ -175,6 +188,10 @@ async function check(browser, width, height, webgl = true) {
       if (selector === '#stories button') {
         const opacity = () => card.evaluate(el => Number(getComputedStyle(el,'::after').opacity))
         const next = page.locator(selector).nth(1)
+        const other = await next.boundingBox()
+        const current = await card.boundingBox()
+        await page.mouse.move((current.x + current.width + other.x) / 2, current.y + current.height / 2)
+        await checkGap(page, '#stories')
         await next.hover()
         await page.waitForFunction(() =>
           getComputedStyle(document.querySelector('#stories button'),'::after').opacity === '0',

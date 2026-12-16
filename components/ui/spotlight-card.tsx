@@ -49,21 +49,22 @@ function pointerEdge(x: number, y: number, w: number, h: number, previous: numbe
 }
 
 // Coalesce pointer events and ease toward the latest position in local coordinates.
-export function syncGlow(card: HTMLElement, event: Pick<PointerEvent, 'clientX' | 'clientY'>) {
+export function syncGlow(card: HTMLElement, event: Pick<PointerEvent, 'clientX' | 'clientY'>, entering = false) {
   if (reducedMotion && reducedMotion.matches) return
   const active = lights.get(card)
-  if (active) {
+  if (active && !entering) {
     active.x = event.clientX
     active.y = event.clientY
     return
   }
   const target = { x: event.clientX, y: event.clientY }
   lights.set(card, target)
-  let x = parseFloat(card.style.getPropertyValue('--glow-x'))
-  let y = parseFloat(card.style.getPropertyValue('--glow-y'))
-  let edge = parseFloat(card.style.getPropertyValue('--edge-distance'))
+  let x = entering ? NaN : parseFloat(card.style.getPropertyValue('--glow-x'))
+  let y = entering ? NaN : parseFloat(card.style.getPropertyValue('--glow-y'))
+  let edge = entering ? NaN : parseFloat(card.style.getPropertyValue('--edge-distance'))
   let last = performance.now()
   function draw(now: number) {
+    if (lights.get(card) !== target) return
     const rect = card.getBoundingClientRect()
     if (!rect.width || !rect.height) return void lights.delete(card)
     const tx = (target.x - rect.left) / rect.width * 100
@@ -76,7 +77,8 @@ export function syncGlow(card: HTMLElement, event: Pick<PointerEvent, 'clientX' 
     card.style.setProperty('--glow-y', y.toFixed(2) + '%')
     const {width: w, height: h} = rect
     const perimeter = 2 * (w + h)
-    const goal = pointerEdge(target.x - rect.left, target.y - rect.top, w, h, edge)
+    const goal = pointerEdge(Math.max(0, Math.min(w, target.x - rect.left)),
+      Math.max(0, Math.min(h, target.y - rect.top)), w, h, edge)
     if (!Number.isFinite(edge)) edge = goal
     // Take the shorter route, including across the top-left seam.
     const delta = goal - edge - perimeter * Math.round((goal - edge) / perimeter)

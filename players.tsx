@@ -7,17 +7,59 @@ import { Component, type LayoutMode } from "./components/ui/morphing-card-stack"
 createRoot(document.getElementById("hero-light")!).render(<Spotlight fill="#c6e4ff" />)
 
 const cardSelector = '.player-tile, .reveal-card, #stories button, .fan-choices button, .fan-work, .fan-trivia, .game, #story-panel, #exhibitPanel, #matches'
-function lightCard(card: HTMLElement, point: PointerEvent | Touch) {
+function lightCard(card: HTMLElement, point: PointerEvent | Touch, entering: boolean) {
   const input = 'pointerType' in point ? 'pointer' : 'touch'
   if (card.dataset.lit !== input) card.dataset.lit = input
-  syncGlow(card, point)
+  syncGlow(card, point, entering)
+}
+
+// One light travels behind each group. In a gap, light both facing edges
+// from the same point instead of waiting for the next button to be hit.
+const groupSelector = '.reveal-grid, .deck-list, #stories, .fan-choices'
+let group: HTMLElement | null = null
+let previous: HTMLElement | null = null
+let neighbors: HTMLElement[] = []
+function followGlow(target: Element | null, point: PointerEvent | Touch | null) {
+  const nextGroup = target?.closest<HTMLElement>(groupSelector) ?? null
+  if (group !== nextGroup) {
+    group?.removeAttribute('data-glow-moving')
+    group = nextGroup
+  }
+  const card = target?.closest<HTMLElement>(cardSelector) ?? null
+  const facing: HTMLElement[] = []
+  if (group && point) {
+    const rect = group.getBoundingClientRect()
+    group.style.setProperty('--light-x', point.clientX - rect.left + 'px')
+    group.style.setProperty('--light-y', point.clientY - rect.top + 'px')
+    if (!group.hasAttribute('data-glow-moving')) group.setAttribute('data-glow-moving', '')
+    if (!card) {
+      for (const item of group.querySelectorAll<HTMLElement>(cardSelector)) {
+        const box = item.getBoundingClientRect()
+        const dx = Math.max(box.left - point.clientX, point.clientX - box.right, 0)
+        const dy = Math.max(box.top - point.clientY, point.clientY - box.bottom, 0)
+        if (Math.hypot(dx,dy) < 28) facing.push(item)
+      }
+      if (facing.length < 2) facing.length = 0
+    }
+  }
+  for (const item of neighbors) {
+    if (!facing.includes(item)) item.removeAttribute('data-glow-gap')
+  }
+  if (point) {
+    for (const item of facing) {
+      item.setAttribute('data-glow-gap','')
+      lightCard(item, point, previous !== item && !neighbors.includes(item))
+    }
+    if (card) lightCard(card, point, previous !== card && !neighbors.includes(card))
+  }
+  previous = card
+  neighbors = facing
+  return card
 }
 
 function trackCard(event: PointerEvent) {
   if (event.pointerType === 'touch' || !(event.target instanceof Element)) return
-  const card = event.target.closest<HTMLElement>(cardSelector)
-  if (!card) return
-  lightCard(card, event)
+  followGlow(event.target, event)
 }
 document.addEventListener('pointermove', trackCard, { passive: true })
 document.addEventListener('pointerdown', trackCard, { passive: true })
@@ -35,6 +77,7 @@ function glowTarget(target: EventTarget | null) {
 }
 document.addEventListener('pointerout', event => {
   if (event.pointerType === 'touch') return
+  if (!event.relatedTarget) followGlow(null, null)
   const card = glowTarget(event.target)
   if (!card || glowTarget(event.relatedTarget)) return
   clearHold()
@@ -54,9 +97,7 @@ let touchFrame = 0
 let releaseTimer = 0
 function updateTouch() {
   touchFrame = 0
-  const card = finger
-    ? document.elementFromPoint(finger.clientX, finger.clientY)?.closest<HTMLElement>(cardSelector) ?? null
-    : null
+  const card = followGlow(finger && document.elementFromPoint(finger.clientX, finger.clientY), finger)
   if (card !== touched) {
     // Use the quick fade even if the finger passes through a gap between cards.
     touched?.toggleAttribute('data-glow-switch', !!finger)
@@ -65,7 +106,6 @@ function updateTouch() {
     touched?.removeAttribute('data-glow-switch')
     touched?.setAttribute('data-touch-glow', '')
   }
-  if (card && finger) lightCard(card, finger)
 }
 function trackTouch(event: TouchEvent) {
   window.clearTimeout(releaseTimer)
@@ -77,6 +117,7 @@ function trackTouch(event: TouchEvent) {
     updateTouch()
     finger = null
     if (touched) releaseTimer = window.setTimeout(updateTouch, 1000)
+    else followGlow(null, null)
     return
   }
   if (!finger || event.type === 'touchstart') {
