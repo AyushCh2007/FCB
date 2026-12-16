@@ -159,6 +159,23 @@ async function check(browser, width, height, webgl = true) {
       await card.hover({position:{x:box.width - 8,y:box.height / 2}})
       await page.waitForFunction(selector =>
         document.querySelector(selector).style.getPropertyValue('--edge-center').startsWith('100% '), selector)
+      if (selector === '#stories button') {
+        const opacity = () => card.evaluate(el => Number(getComputedStyle(el,'::after').opacity))
+        await page.mouse.move(1,1)
+        await page.waitForTimeout(700)
+        assert.equal(await opacity(), 1)
+        await card.hover()
+        await page.waitForTimeout(500)
+        assert.equal(await opacity(), 1)
+        await page.mouse.move(1,1)
+        await page.waitForFunction(() => {
+          const edge = getComputedStyle(document.querySelector('#stories button'),'::after')
+          return Number(edge.opacity) < 1 && Number(edge.opacity) > 0
+        }, null, {timeout:2500})
+        await page.waitForFunction(() =>
+          getComputedStyle(document.querySelector('#stories button'),'::after').opacity === '0',
+          null, {timeout:1500})
+      }
     }
   }
   await click('#stories button:first-child')
