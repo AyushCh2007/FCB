@@ -26,6 +26,7 @@ document.addEventListener('pointerdown', trackCard, { passive: true })
 let touched: HTMLElement | null = null
 let finger: Touch | null = null
 let touchFrame = 0
+let releaseTimer = 0
 function updateTouch() {
   touchFrame = 0
   const card = finger
@@ -39,7 +40,15 @@ function updateTouch() {
   if (card && finger) lightCard(card, finger)
 }
 function trackTouch(event: TouchEvent) {
+  window.clearTimeout(releaseTimer)
   finger = event.touches.length === 1 ? event.touches[0] : null
+  if (event.type === 'touchend' && !event.touches.length && touched) {
+    // Hold only the last card. A new touch takes over without waiting.
+    cancelAnimationFrame(touchFrame)
+    touchFrame = 0
+    releaseTimer = window.setTimeout(updateTouch, 1000)
+    return
+  }
   if (!finger || event.type === 'touchstart') {
     cancelAnimationFrame(touchFrame)
     updateTouch()

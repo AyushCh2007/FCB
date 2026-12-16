@@ -37,7 +37,17 @@ async function checkTouch(page) {
       getComputedStyle(target.querySelector('.card-light'),'::after').opacity === '1'
   }, null, {timeout:5000})
   await touch('touchEnd')
+  await page.waitForTimeout(800)
+  assert.equal(await card.evaluate(el =>
+    getComputedStyle(el.querySelector('.card-light'),'::after').opacity), '1')
   await page.waitForSelector('[data-touch-glow]', {state:'detached'})
+  await page.waitForFunction(() => {
+    const opacity = Number(getComputedStyle(document.querySelector('.reveal-card .card-light'),'::after').opacity)
+    return opacity > 0 && opacity < 1
+  }, null, {timeout:2000})
+  await page.waitForFunction(() =>
+    getComputedStyle(document.querySelector('.reveal-card .card-light'),'::after').opacity === '0',
+    null, {timeout:2000})
   await swipeUp(box.x + 50, y)
   assert.equal(await page.isVisible('dialog[open]'), false)
   await session.detach()

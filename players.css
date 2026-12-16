@@ -54,6 +54,9 @@
   mask-composite:exclude;
 }
 :is([data-glow], [data-lit]):is(:active,:focus-visible,[data-touch-glow]) {--glow-opacity:1}
+@media(pointer:coarse){
+  [data-lit] {--glow-fade:.55s}
+}
 [data-touch-glow] {--glow-fade:.09s}
 @media(hover:hover){
   :is([data-glow], [data-lit]):hover {--glow-opacity:1}
