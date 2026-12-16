@@ -30,7 +30,7 @@
 :is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light)::after {
   content:""; position:absolute; inset:0; pointer-events:none; z-index:2;
   border-radius:inherit; opacity:var(--glow-opacity,0);
-  transition:opacity .32s ease-out;
+  transition:opacity var(--glow-fade,.32s) ease-out;
 }
 :is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light)::before {
   /* Fade inward from each edge, leaving the portrait untouched in the center. */
@@ -53,7 +53,8 @@
   mask:linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
   mask-composite:exclude;
 }
-:is([data-glow], [data-lit]):is(:active,:focus-visible) {--glow-opacity:1}
+:is([data-glow], [data-lit]):is(:active,:focus-visible,[data-touch-glow]) {--glow-opacity:1}
+[data-touch-glow] {--glow-fade:.09s}
 @media(hover:hover){
   :is([data-glow], [data-lit]):hover {--glow-opacity:1}
 }

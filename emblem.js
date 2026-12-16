@@ -14,7 +14,10 @@ else {
 }
 function startHero(){
 let r=new T.WebGLRenderer({canvas,context,alpha:true,antialias:true}),s=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.1,100),pivot=new T.Group(),badge=new T.Group()
-r.setPixelRatio(Math.min(devicePixelRatio,1.5));cam.position.z=8.6;s.add(pivot);pivot.add(badge)
+const compact=matchMedia('(max-width:760px)')
+const mobile=matchMedia('(pointer:coarse)').matches
+// Keep high-density phones from spending the frame budget on extra pixels.
+r.setPixelRatio(Math.min(devicePixelRatio,mobile?1.25:1.5));cam.position.z=8.6;s.add(pivot);pivot.add(badge)
 const generator=new T.PMREMGenerator(r), room=new RoomEnvironment()
 s.environment=generator.fromScene(room,0,.1,100,{size:64}).texture
 room.dispose();generator.dispose()
@@ -30,7 +33,7 @@ paths.forEach((p,i)=>{
  let face=yellow?gold:new T.MeshStandardMaterial({color:hex==='000000'?0x10101c:color,metalness:.32,roughness:.29})
  let shapes=SVGLoader.createShapes(p)
  if(!shapes.length)return
- let g=new T.ExtrudeGeometry(shapes,{depth:i?1.25:11,bevelEnabled:true,bevelThickness:i?.15:.95,bevelSize:i?.09:1.25,bevelSegments:2,curveSegments:12})
+ let g=new T.ExtrudeGeometry(shapes,{depth:i?1.25:11,bevelEnabled:true,bevelThickness:i?.15:.95,bevelSize:i?.09:1.25,bevelSegments:mobile?1:2,curveSegments:mobile?8:12})
  let m=new T.Mesh(g,i?face:[face,gold]);m.position.z=i?11+i*.19:0;badge.add(m)
 })
 let bounds=new T.Box3().setFromObject(badge),mid=bounds.getCenter(new T.Vector3()),scale=4.25/bounds.getSize(new T.Vector3()).y
@@ -53,10 +56,10 @@ new T.TextureLoader().load(portraitUrl,texture=>{
   requestDraw()
 })
 const pointer = new T.Vector2(), eased = new T.Vector2()
-const compact=matchMedia('(max-width:760px)')
 let visible=false, frame=0, last=0, spin=0, dragStart=null, focus=false, inspection=0
 let elapsed=0, drift=reduce?0:1
 const lightLayer=document.querySelector('#hero-light')
+let dragging=false
 pivot.rotation.y=reduce?-.32:-1.18
 function resize() {
   const width=mount.clientWidth,height=mount.clientHeight
@@ -71,7 +74,7 @@ function paint(now) {
   const dt=T.MathUtils.clamp((now-last)/1000,0,.08)
   last=now
   const ease=reduce?1:1-Math.exp(-6*dt)
-  eased.lerp(pointer,ease)
+  eased.lerp(pointer,mobile&&!reduce?1-Math.exp(-10*dt):ease)
   inspection=T.MathUtils.lerp(inspection,Number(focus),ease)
   const depth=1-inspection
   const small=compact.matches
@@ -80,7 +83,7 @@ function paint(now) {
   const sway=reduce?0:eased.x, rise=reduce?0:eased.y
   // Keep the layers slightly out of phase. Fade out the float during manual rotation.
   elapsed+=dt
-  drift=T.MathUtils.lerp(drift,Number(!reduce&&!focus&&dragStart===null),ease)
+  drift=T.MathUtils.lerp(drift,Number(!reduce&&!focus&&!dragging),ease)
   const arc=Math.sin(elapsed*.87)*drift
   const lift=Math.sin(elapsed*1.19)*drift
   const float=Math.sin(elapsed*1.04+.9)*drift
@@ -118,17 +121,28 @@ function requestDraw(){if(visible&&!document.hidden&&!frame)frame=requestAnimati
 document.addEventListener('visibilitychange',requestDraw)
 canvas.addEventListener('webglcontextrestored',requestDraw)
 new ResizeObserver(resize).observe(mount)
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;last=performance.now();requestDraw()}).observe(root)
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;last=performance.now();requestDraw()}).observe(mount)
 function aim(event){
-  const bounds=root.getBoundingClientRect()
+  if(!event.isPrimary)return
+  const bounds=(event.pointerType==='touch'?mount:root).getBoundingClientRect()
   pointer.set(T.MathUtils.clamp((event.clientX-bounds.left)/bounds.width*2-1,-1,1),
               T.MathUtils.clamp((event.clientY-bounds.top)/bounds.height*2-1,-1,1))
-  if(dragStart!==null){spin+=(event.clientX-dragStart)*.012;dragStart=event.clientX}
+  if(dragStart!==null){
+    const dx=event.clientX-dragStart
+    if(!dragging && Math.abs(dx)>7)dragging=true
+    if(dragging){spin+=dx*.012;dragStart=event.clientX}
+  }
   requestDraw()
 }
-root.addEventListener('pointermove',aim)
-mount.onpointerdown=event=>{mount.setPointerCapture(event.pointerId);dragStart=event.clientX;aim(event)}
-mount.onlostpointercapture=()=>{dragStart=null;pointer.set(0,0);requestDraw()}
+root.addEventListener('pointermove',aim,{passive:true})
+mount.onpointerdown=event=>{
+  if(!event.isPrimary)return
+  mount.setPointerCapture(event.pointerId)
+  dragStart=event.clientX
+  dragging=event.pointerType!=='touch'
+  aim(event)
+}
+mount.onlostpointercapture=()=>{dragging=false;dragStart=null;pointer.set(0,0);requestDraw()}
 root.onpointerleave=()=>{pointer.set(0,0);requestDraw()}
 mount.onkeydown=event=>{if(['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();spin+=event.key==='ArrowLeft'?-.4:.4;requestDraw()}}
 document.querySelector('#inspect').onclick=event=>{

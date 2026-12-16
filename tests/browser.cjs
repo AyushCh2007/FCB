@@ -6,6 +6,44 @@ const path = require('node:path')
 const honours = require('../site/honours.json')
 const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, '../site/index.html')).href
 
+async function checkTouch(page) {
+  const session = await page.context().newCDPSession(page)
+  const touch = (type, x, y) => session.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]
+  })
+  const swipeUp = async (x, y) => {
+    const initial = await page.evaluate(() => scrollY)
+    await touch('touchStart', x, y)
+    for (let step = 1; step <= 6; step++) await touch('touchMove', x, y - step * 16)
+    await page.waitForFunction(start => scrollY > start + 20, initial, {timeout:5000})
+    await touch('touchEnd')
+  }
+  const hero = await page.locator('#emblem').boundingBox()
+  const beam = page.locator('#hero-light')
+  const initial = await beam.evaluate(el => el.style.translate)
+  await page.waitForFunction(value => document.querySelector('#hero-light').style.translate !== value, initial)
+  await swipeUp(100, hero.y + hero.height * .8)
+
+  const card = page.locator('.reveal-card').first()
+  await card.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
+  const box = await card.boundingBox()
+  const y = box.y + box.height / 2
+  await touch('touchStart', box.x + 18, y)
+  await page.waitForSelector('.reveal-card[data-touch-glow]')
+  await touch('touchMove', box.x + box.width - 15, y)
+  await page.waitForFunction(() => {
+    const target = document.querySelector('.reveal-card[data-touch-glow]')
+    return target?.style.getPropertyValue('--edge-center').startsWith('100% ') &&
+      getComputedStyle(target.querySelector('.card-light'),'::after').opacity === '1'
+  }, null, {timeout:5000})
+  await touch('touchEnd')
+  await page.waitForSelector('[data-touch-glow]', {state:'detached'})
+  await swipeUp(box.x + 50, y)
+  assert.equal(await page.isVisible('dialog[open]'), false)
+  await session.detach()
+  await page.evaluate(() => scrollTo({top:0,behavior:'instant'}))
+}
+
 async function check(browser, width, height, webgl = true) {
   const mobile = width < 600
   const page = await browser.newPage({
@@ -35,6 +73,7 @@ async function check(browser, width, height, webgl = true) {
   }
   if (webgl) {
     await page.waitForSelector('#hero.portrait-ready')
+    if (mobile) await checkTouch(page)
     await click('#inspect')
     assert.equal(await page.getAttribute('#inspect','aria-pressed'), 'true')
     await click('#turn')

@@ -6,18 +6,48 @@ import { Component, type LayoutMode } from "./components/ui/morphing-card-stack"
 
 createRoot(document.getElementById("hero-light")!).render(<Spotlight fill="#c6e4ff" />)
 
-// Delegation also covers cards recreated by filters, dialogs and the Fan Zone.
-function trackCard(event: PointerEvent) {
-  if (!(event.target instanceof Element)) return
-  const card = event.target.closest<HTMLElement>(
-    '.player-tile, .reveal-card, #stories button, .fan-choices button, .fan-work, .fan-trivia, .game, #story-panel, #exhibitPanel, #matches'
-  )
-  if (!card) return
+const cardSelector = '.player-tile, .reveal-card, #stories button, .fan-choices button, .fan-work, .fan-trivia, .game, #story-panel, #exhibitPanel, #matches'
+function lightCard(card: HTMLElement, point: PointerEvent | Touch) {
   if (!card.hasAttribute('data-lit')) card.setAttribute('data-lit', '')
-  syncGlow(card, event)
+  syncGlow(card, point)
+}
+
+function trackCard(event: PointerEvent) {
+  if (event.pointerType === 'touch' || !(event.target instanceof Element)) return
+  const card = event.target.closest<HTMLElement>(cardSelector)
+  if (!card) return
+  lightCard(card, event)
 }
 document.addEventListener('pointermove', trackCard, { passive: true })
 document.addEventListener('pointerdown', trackCard, { passive: true })
+
+// Native scrolling cancels pointer events. Passive touch events keep the light
+// under the finger without capturing gestures or preventing browser scrolling.
+let touched: HTMLElement | null = null
+let finger: Touch | null = null
+let touchFrame = 0
+function updateTouch() {
+  touchFrame = 0
+  const card = finger
+    ? document.elementFromPoint(finger.clientX, finger.clientY)?.closest<HTMLElement>(cardSelector) ?? null
+    : null
+  if (card !== touched) {
+    touched?.removeAttribute('data-touch-glow')
+    touched = card
+    touched?.setAttribute('data-touch-glow', '')
+  }
+  if (card && finger) lightCard(card, finger)
+}
+function trackTouch(event: TouchEvent) {
+  finger = event.touches.length === 1 ? event.touches[0] : null
+  if (!finger || event.type === 'touchstart') {
+    cancelAnimationFrame(touchFrame)
+    updateTouch()
+  } else if (!touchFrame) touchFrame = requestAnimationFrame(updateTouch)
+}
+for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) {
+  document.addEventListener(type, trackTouch, { passive: true, capture: true })
+}
 type Player = { id: string; title: string; description: string; number: string; photo: string; index: number }
 declare global {
   interface Window {

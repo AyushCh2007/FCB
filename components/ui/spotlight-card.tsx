@@ -49,7 +49,7 @@ function pointerEdge(x: number, y: number, w: number, h: number, previous: numbe
 }
 
 // Coalesce pointer events and ease toward the latest position in local coordinates.
-export function syncGlow(card: HTMLElement, event: PointerEvent) {
+export function syncGlow(card: HTMLElement, event: Pick<PointerEvent, 'clientX' | 'clientY'>) {
   if (reducedMotion && reducedMotion.matches) return
   const active = lights.get(card)
   if (active) {
