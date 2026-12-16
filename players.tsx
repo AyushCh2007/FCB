@@ -8,7 +8,8 @@ createRoot(document.getElementById("hero-light")!).render(<Spotlight fill="#c6e4
 
 const cardSelector = '.player-tile, .reveal-card, #stories button, .fan-choices button, .fan-work, .fan-trivia, .game, #story-panel, #exhibitPanel, #matches'
 function lightCard(card: HTMLElement, point: PointerEvent | Touch) {
-  if (!card.hasAttribute('data-lit')) card.setAttribute('data-lit', '')
+  const input = 'pointerType' in point ? 'pointer' : 'touch'
+  if (card.dataset.lit !== input) card.dataset.lit = input
   syncGlow(card, point)
 }
 
@@ -57,8 +58,11 @@ function updateTouch() {
     ? document.elementFromPoint(finger.clientX, finger.clientY)?.closest<HTMLElement>(cardSelector) ?? null
     : null
   if (card !== touched) {
+    // Use the quick fade even if the finger passes through a gap between cards.
+    touched?.toggleAttribute('data-glow-switch', !!finger)
     touched?.removeAttribute('data-touch-glow')
     touched = card
+    touched?.removeAttribute('data-glow-switch')
     touched?.setAttribute('data-touch-glow', '')
   }
   if (card && finger) lightCard(card, finger)
@@ -66,11 +70,13 @@ function updateTouch() {
 function trackTouch(event: TouchEvent) {
   window.clearTimeout(releaseTimer)
   finger = event.touches.length === 1 ? event.touches[0] : null
-  if (event.type === 'touchend' && !event.touches.length && touched) {
-    // Hold only the last card. A new touch takes over without waiting.
+  if (event.type === 'touchend' && !event.touches.length) {
+    // A final move may still be queued. Hit-test the lift point before holding.
     cancelAnimationFrame(touchFrame)
-    touchFrame = 0
-    releaseTimer = window.setTimeout(updateTouch, 1000)
+    finger = event.changedTouches[0] ?? null
+    updateTouch()
+    finger = null
+    if (touched) releaseTimer = window.setTimeout(updateTouch, 1000)
     return
   }
   if (!finger || event.type === 'touchstart') {

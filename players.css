@@ -12,6 +12,8 @@
   border: 2px solid #ffffff24;
 }
 #stories button, .game, #story-panel, #matches, .fan-work, .fan-trivia { position: relative }
+/* Keep horizontal card-to-card slides on the page and allow native vertical scrolling. */
+:is(.reveal-card,.player-tile,#stories button,.fan-choices button,[data-glow]) {touch-action:pan-y pinch-zoom}
 /* Squad cards already use their pseudo-elements for photo shading and arrows. */
 .card-light {
   position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:3;
@@ -53,13 +55,14 @@
   mask:linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
   mask-composite:exclude;
 }
-:is([data-glow], [data-lit]):is(:active,:focus-visible,[data-touch-glow]) {--glow-opacity:1}
-@media(pointer:coarse){
-  [data-lit] {--glow-fade:.55s}
-}
+/* Native :active can stay on the first button for the entire swipe. */
+:is([data-glow], [data-lit]):is(:focus-visible,[data-touch-glow]),
+:is([data-glow], [data-lit]):not([data-lit=touch]):active {--glow-opacity:1}
+[data-lit=touch] {--glow-fade:.55s}
+[data-lit=touch][data-glow-switch] {--glow-fade:.18s}
 [data-touch-glow] {--glow-fade:.09s}
 @media(hover:hover){
-  :is([data-glow], [data-lit]):is(:hover,[data-glow-hold]) {--glow-opacity:1}
+  :is([data-glow], [data-lit]):not([data-lit=touch]):is(:hover,[data-glow-hold]) {--glow-opacity:1}
   :is([data-glow], [data-lit]):not(:hover,[data-touch-glow]) {--glow-fade:.55s}
   body:has(:is([data-glow],[data-lit]):hover) :is([data-glow],[data-lit]):not(:hover,[data-touch-glow]) {--glow-fade:.18s}
 }

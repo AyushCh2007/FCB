@@ -36,8 +36,21 @@ async function checkTouch(page) {
     return target?.style.getPropertyValue('--edge-center').startsWith('100% ') &&
       getComputedStyle(target.querySelector('.card-light'),'::after').opacity === '1'
   }, null, {timeout:5000})
+  const next = page.locator('.reveal-card').nth(1)
+  const other = await next.boundingBox()
+  await touch('touchMove', other.x + 30, y)
+  await page.waitForFunction(() => {
+    const [first, second] = document.querySelectorAll('.reveal-card')
+    const edge = el => getComputedStyle(el.querySelector('.card-light'),'::after')
+    return edge(first).transitionDuration === '0.18s' && edge(first).opacity === '0' &&
+      edge(second).opacity === '1'
+  }, null, {timeout:900})
+  // Move back and lift immediately, before the next animation frame.
+  await touch('touchMove', box.x + 40, y)
   await touch('touchEnd')
   await page.waitForTimeout(800)
+  assert.equal(await next.evaluate(el =>
+    getComputedStyle(el.querySelector('.card-light'),'::after').opacity), '0')
   assert.equal(await card.evaluate(el =>
     getComputedStyle(el.querySelector('.card-light'),'::after').opacity), '1')
   await page.waitForSelector('[data-touch-glow]', {state:'detached'})
