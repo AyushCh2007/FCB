@@ -23,15 +23,16 @@
 }
 :is(.reveal-grid,.deck-list,#stories,.fan-choices)::before {
   content:""; position:absolute; z-index:-1; pointer-events:none;
-  top:-68px; left:-68px; width:136px; height:136px;
+  top:-84px; left:-84px; width:168px; height:168px;
   background:
-    radial-gradient(46px at 40% 36%,#1674ffbb,transparent),
-    radial-gradient(46px at 60% 64%,#ed174cbb,transparent);
-  transform:translate(var(--light-x,0px),var(--light-y,0px));
+    radial-gradient(24px at center,#f4edff8c,transparent),
+    radial-gradient(60px at 41% 37%,#2684fff5,transparent),
+    radial-gradient(60px at 59% 63%,#ff164ff5,transparent);
+  transform:var(--light-transform,none);
   opacity:0; transition:opacity .18s ease-out;
 }
 :is(.reveal-grid,.deck-list,#stories,.fan-choices)[data-glow-moving]::before {
-  opacity:1; transition:transform .1s ease-out,opacity .12s ease-out;
+  opacity:1; transition:opacity .08s ease-out;
 }
 /* Squad cards already use their pseudo-elements for photo shading and arrows. */
 .card-light {
@@ -80,13 +81,14 @@
 [data-lit=touch] {--glow-fade:.55s}
 [data-lit=touch][data-glow-switch] {--glow-fade:.18s}
 [data-touch-glow] {--glow-fade:.09s}
-[data-glow-gap] {--glow-opacity:.77; --glow-fade:.1s}
+[data-glow-gap] {--glow-opacity:.95}
 @media(hover:hover){
-  [data-lit]:hover {--glow-fade:.12s}
+  [data-lit]:hover {--glow-fade:.075s}
   :is([data-glow], [data-lit]):not([data-lit=touch]):is(:hover,[data-glow-hold]) {--glow-opacity:1}
   :is([data-glow], [data-lit]):not(:hover,[data-touch-glow]) {--glow-fade:.55s}
   body:has(:is([data-glow],[data-lit]):hover) :is([data-glow],[data-lit]):not(:hover,[data-touch-glow]) {--glow-fade:.18s}
 }
+[data-lit][data-glow-gap]:not(:hover) {--glow-fade:.065s}
 @media(prefers-reduced-motion:reduce){
   :is(.reveal-grid,.deck-list,#stories,.fan-choices)::before {display:none}
   :is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light) {

@@ -79,6 +79,37 @@ async function checkGap(page, selector) {
   }, selector, {timeout:2000})
 }
 
+async function checkFastSweep(page, mobile) {
+  const group = page.locator('.fan-choices')
+  await group.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
+  const points = await group.locator('button').evaluateAll(cards => cards.map(card => {
+    const rect = card.getBoundingClientRect()
+    return {x:rect.left + rect.width / 2, y:rect.top + rect.height / 2}
+  }))
+  const session = mobile ? await page.context().newCDPSession(page) : null
+  for (const [step,index] of [0,1,2,1,0,1,2].entries()) {
+    const point = points[index]
+    if (session) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: step === 0 ? 'touchStart' : 'touchMove',
+        touchPoints:[point]
+      })
+    } else await page.mouse.move(point.x,point.y)
+  }
+  await page.waitForFunction(() => {
+    const group = document.querySelector('.fan-choices')
+    const last = group.lastElementChild.getBoundingClientRect()
+    const light = new DOMMatrix(getComputedStyle(group,'::before').transform)
+    const x = group.getBoundingClientRect().left + light.m41
+    return Math.abs(x - last.left - last.width / 2) < 2 && light.a < 1.02 &&
+      getComputedStyle(group.lastElementChild,'::after').opacity === '1'
+  }, null, {timeout:1500})
+  if (session) {
+    await session.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]})
+    await session.detach()
+  }
+}
+
 async function check(browser, width, height, webgl = true) {
   const mobile = width < 600
   const page = await browser.newPage({
@@ -241,6 +272,7 @@ async function check(browser, width, height, webgl = true) {
   assert.match(await page.innerText('#story-panel p'), /2005/)
   await checkWidth()
   await click('dialog .close')
+  if (webgl) await checkFastSweep(page, mobile)
   for (const tab of ['kit','quiz','xi']) {
     await click('[data-activity="'+tab+'"]')
     await checkWidth()

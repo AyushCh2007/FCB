@@ -19,9 +19,35 @@ const groupSelector = '.reveal-grid, .deck-list, #stories, .fan-choices'
 let group: HTMLElement | null = null
 let previous: HTMLElement | null = null
 let neighbors: HTMLElement[] = []
+const reduceGlow = matchMedia('(prefers-reduced-motion: reduce)')
+let lightFrame = 0
+let lastFrame = 0
+let x = 0, y = 0, targetX = 0, targetY = 0
+
+// Extend the pool along fast strokes so it still crosses narrow gaps when
+// consecutive input samples land on different cards. Settle at the latest point.
+function moveLight(now: number) {
+  lightFrame = 0
+  if (!group || reduceGlow.matches) return
+  const dx = targetX - x, dy = targetY - y
+  const distance = Math.hypot(dx, dy)
+  const dt = Math.min(32, Math.max(0, now - lastFrame))
+  lastFrame = now
+  const ease = distance < .5 ? 1 : 1 - Math.exp(-dt / (distance > 100 ? 24 : 38))
+  x += dx * ease
+  y += dy * ease
+  const stretchX = 1 + Math.min(1.6, Math.abs(targetX - x) / 100)
+  const stretchY = 1 + Math.min(1.6, Math.abs(targetY - y) / 100)
+  group.style.setProperty('--light-transform',
+    `translate3d(${x}px,${y}px,0) scale(${stretchX},${stretchY})`)
+  if (distance >= .5) lightFrame = requestAnimationFrame(moveLight)
+}
+
 function followGlow(target: Element | null, point: PointerEvent | Touch | null) {
   const nextGroup = target?.closest<HTMLElement>(groupSelector) ?? null
   if (group !== nextGroup) {
+    cancelAnimationFrame(lightFrame)
+    lightFrame = 0
     group?.removeAttribute('data-glow-moving')
     group = nextGroup
   }
@@ -29,9 +55,13 @@ function followGlow(target: Element | null, point: PointerEvent | Touch | null) 
   const facing: HTMLElement[] = []
   if (group && point) {
     const rect = group.getBoundingClientRect()
-    group.style.setProperty('--light-x', point.clientX - rect.left + 'px')
-    group.style.setProperty('--light-y', point.clientY - rect.top + 'px')
-    if (!group.hasAttribute('data-glow-moving')) group.setAttribute('data-glow-moving', '')
+    targetX = point.clientX - rect.left
+    targetY = point.clientY - rect.top
+    if (!group.hasAttribute('data-glow-moving')) {
+      x = targetX
+      y = targetY
+      group.setAttribute('data-glow-moving', '')
+    }
     if (!card) {
       for (const item of group.querySelectorAll<HTMLElement>(cardSelector)) {
         const box = item.getBoundingClientRect()
@@ -41,13 +71,15 @@ function followGlow(target: Element | null, point: PointerEvent | Touch | null) 
       }
       if (facing.length < 2) facing.length = 0
     }
+    cancelAnimationFrame(lightFrame)
+    moveLight(performance.now())
   }
   for (const item of neighbors) {
     if (!facing.includes(item)) item.removeAttribute('data-glow-gap')
   }
   if (point) {
     for (const item of facing) {
-      item.setAttribute('data-glow-gap','')
+      if (!neighbors.includes(item)) item.setAttribute('data-glow-gap','')
       lightCard(item, point, previous !== item && !neighbors.includes(item))
     }
     if (card) lightCard(card, point, previous !== card && !neighbors.includes(card))
@@ -57,9 +89,18 @@ function followGlow(target: Element | null, point: PointerEvent | Touch | null) 
   return card
 }
 
+let pendingPointer: PointerEvent | null = null
+let pointerFrame = 0
 function trackCard(event: PointerEvent) {
   if (event.pointerType === 'touch' || !(event.target instanceof Element)) return
-  followGlow(event.target, event)
+  cancelAnimationFrame(lightFrame)
+  pendingPointer = event
+  if (!pointerFrame) pointerFrame = requestAnimationFrame(() => {
+    pointerFrame = 0
+    const latest = pendingPointer
+    pendingPointer = null
+    if (latest?.target instanceof Element) followGlow(latest.target, latest)
+  })
 }
 document.addEventListener('pointermove', trackCard, { passive: true })
 document.addEventListener('pointerdown', trackCard, { passive: true })
@@ -77,7 +118,10 @@ function glowTarget(target: EventTarget | null) {
 }
 document.addEventListener('pointerout', event => {
   if (event.pointerType === 'touch') return
-  if (!event.relatedTarget) followGlow(null, null)
+  if (!event.relatedTarget) {
+    pendingPointer = null
+    followGlow(null, null)
+  }
   const card = glowTarget(event.target)
   if (!card || glowTarget(event.relatedTarget)) return
   clearHold()
@@ -123,7 +167,10 @@ function trackTouch(event: TouchEvent) {
   if (!finger || event.type === 'touchstart') {
     cancelAnimationFrame(touchFrame)
     updateTouch()
-  } else if (!touchFrame) touchFrame = requestAnimationFrame(updateTouch)
+  } else if (!touchFrame) {
+    cancelAnimationFrame(lightFrame)
+    touchFrame = requestAnimationFrame(updateTouch)
+  }
 }
 for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) {
   document.addEventListener(type, trackTouch, { passive: true, capture: true })

@@ -69,7 +69,7 @@ export function syncGlow(card: HTMLElement, event: Pick<PointerEvent, 'clientX' 
     if (!rect.width || !rect.height) return void lights.delete(card)
     const tx = (target.x - rect.left) / rect.width * 100
     const ty = (target.y - rect.top) / rect.height * 100
-    const ease = 1 - Math.exp(-Math.max(0, now - last) / 65)
+    const ease = 1 - Math.exp(-Math.max(0, now - last) / 45)
     last = now
     x = Number.isFinite(x) ? x + (tx - x) * ease : tx
     y = Number.isFinite(y) ? y + (ty - y) * ease : ty
@@ -92,7 +92,8 @@ export function syncGlow(card: HTMLElement, event: Pick<PointerEvent, 'clientX' 
     if (Math.abs(delta) > .5 || Math.hypot(tx - x, ty - y) > .1) requestAnimationFrame(draw)
     else lights.delete(card)
   }
-  requestAnimationFrame(draw)
+  if (entering) draw(last)
+  else requestAnimationFrame(draw)
 }
 
 export function GlowCard({
