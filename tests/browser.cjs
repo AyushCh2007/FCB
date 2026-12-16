@@ -161,6 +161,23 @@ async function check(browser, width, height, webgl = true) {
         document.querySelector(selector).style.getPropertyValue('--edge-center').startsWith('100% '), selector)
       if (selector === '#stories button') {
         const opacity = () => card.evaluate(el => Number(getComputedStyle(el,'::after').opacity))
+        const next = page.locator(selector).nth(1)
+        await next.hover()
+        await page.waitForFunction(() =>
+          getComputedStyle(document.querySelector('#stories button'),'::after').opacity === '0',
+          null, {timeout:800})
+        await page.waitForFunction(() =>
+          getComputedStyle(document.querySelector('#stories button:nth-child(2)'),'::after').opacity === '1')
+        // Moving through empty space must not leave a delayed glow behind.
+        await page.mouse.move(1,1)
+        await page.waitForTimeout(150)
+        assert.equal(await next.getAttribute('data-glow-hold'), '')
+        await card.hover()
+        await page.waitForFunction(() =>
+          getComputedStyle(document.querySelector('#stories button:nth-child(2)'),'::after').opacity === '0',
+          null, {timeout:800})
+        await page.waitForFunction(() =>
+          getComputedStyle(document.querySelector('#stories button'),'::after').opacity === '1')
         await page.mouse.move(1,1)
         await page.waitForTimeout(700)
         assert.equal(await opacity(), 1)

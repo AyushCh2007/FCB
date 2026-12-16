@@ -21,6 +21,30 @@ function trackCard(event: PointerEvent) {
 document.addEventListener('pointermove', trackCard, { passive: true })
 document.addEventListener('pointerdown', trackCard, { passive: true })
 
+// Only the most recently exited card can linger, even across a gap between cards.
+let heldCard: HTMLElement | null = null
+let holdTimer = 0
+function clearHold() {
+  window.clearTimeout(holdTimer)
+  heldCard?.removeAttribute('data-glow-hold')
+  heldCard = null
+}
+function glowTarget(target: EventTarget | null) {
+  return target instanceof Element ? target.closest<HTMLElement>('[data-glow], ' + cardSelector) : null
+}
+document.addEventListener('pointerout', event => {
+  if (event.pointerType === 'touch') return
+  const card = glowTarget(event.target)
+  if (!card || glowTarget(event.relatedTarget)) return
+  clearHold()
+  heldCard = card
+  card.setAttribute('data-glow-hold', '')
+  holdTimer = window.setTimeout(clearHold, 1000)
+}, { passive: true })
+document.addEventListener('pointerover', event => {
+  if (heldCard && glowTarget(event.target)) clearHold()
+}, { passive: true })
+
 // Native scrolling cancels pointer events. Passive touch events keep the light
 // under the finger without capturing gestures or preventing browser scrolling.
 let touched: HTMLElement | null = null

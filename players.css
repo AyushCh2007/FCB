@@ -30,7 +30,7 @@
 :is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light)::after {
   content:""; position:absolute; inset:0; pointer-events:none; z-index:2;
   border-radius:inherit; opacity:var(--glow-opacity,0);
-  transition:opacity var(--glow-fade,.32s) ease-out var(--glow-delay,0s);
+  transition:opacity var(--glow-fade,.32s) ease-out;
 }
 :is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light)::before {
   /* Fade inward from each edge, leaving the portrait untouched in the center. */
@@ -59,12 +59,9 @@
 }
 [data-touch-glow] {--glow-fade:.09s}
 @media(hover:hover){
-  :is([data-glow], [data-lit]):hover {--glow-opacity:1}
-  /* Delay only the exit. Hovering again cancels the pending fade. */
-  :is([data-glow], [data-lit]):not(:hover,:active,:focus-visible,[data-touch-glow]) {
-    --glow-delay:1s;
-    --glow-fade:.55s;
-  }
+  :is([data-glow], [data-lit]):is(:hover,[data-glow-hold]) {--glow-opacity:1}
+  :is([data-glow], [data-lit]):not(:hover,[data-touch-glow]) {--glow-fade:.55s}
+  body:has(:is([data-glow],[data-lit]):hover) :is([data-glow],[data-lit]):not(:hover,[data-touch-glow]) {--glow-fade:.18s}
 }
 @media(prefers-reduced-motion:reduce){
   :is([data-glow], [data-lit]:not(.player-tile,.reveal-card), .card-light) {
